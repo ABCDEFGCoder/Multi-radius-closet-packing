@@ -1,0 +1,806 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,booktabs,array,geometry,microtype,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\geometry{margin=28mm}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\newcommand{\R}{\mathbb R}\newcommand{\Z}{\mathbb Z}\newcommand{\N}{\mathbb N}
+\newcommand{\eps}{\varepsilon}\newcommand{\ang}{\theta}\newcommand{\defect}{\Delta}
+\newcommand{\pos}[1]{\left[#1\right]_+}\newcommand{\calP}{\mathcal P}
+\newcommand{\D}{\mathsf D}\newcommand{\ind}{\mathbf 1}
+\DeclareMathOperator{\Rea}{Re}
+\title{\textbf{Sharp Density and Rigidity for Planar Disk Packings with Radii $1,2,3$}}
+\author{Xuda Ye \and Shaoyi Quan \and Zixuan Ye \and GPT-6.3 Astra}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We describe a computer-assisted proof of the sharp planar packing density $7\pi/24$ for disks of radii $1,2,3$, with unrestricted proportions. The proof separates the geometric cost of opening contacts from the discrete problem of distributing the excess of tangent reference triangles. Angular defects determine the demand at each vertex, while a compatibility-constrained inequality for the four fans incident to an edge controls the total demand on that edge. The resulting quantitative deficit estimate yields asymptotic equidistribution of the three radii and a classification of all doubly periodic maximizers by binary sequences of row shifts. The finite certificate is given by two integer arrays from the original proof; an independently implemented, self-contained C++20 checker verifies the continuous geometric inequalities, the compatibility-constrained demand inequalities, and the finite arithmetic used in the rigidity conclusions.
+\end{abstract}
+%\noindent\textit{Verification note.} This manuscript reorganizes the argument supplied by Xuda Ye \cite{source}. The two original public integer arrays \cite{diskrepo} are retained unchanged and embedded in the accompanying independently written checker, \texttt{Disk123\_verify.cpp}. All its finite and continuous certificate checks have been executed successfully. The mathematical reductions are presented in the text; the checker verifies their finite computational inputs, rather than machine-formalizing the analytic deductions. Authorship and the final contribution statement remain subject to agreement among the contributors.
+
+\section{Introduction}
+\label{sec:intro}
+A basic problem in discrete geometry is to determine when a contact pattern suggested by a highly symmetric packing is optimal without imposing any symmetry or prescribing the proportions of the disk sizes. The distinction is essential: a packing that maximizes density within a class of triangulated contact graphs need not maximize density among all packings. In particular, opening some contacts can alter the possible local neighborhoods and may enable a more efficient arrangement globally.
+
+We study the radius set $\{1,2,3\}$. A packing is a family of closed disks whose interiors are pairwise disjoint; any of the three sizes may be absent. Write $C_\calP(W)$ for the area covered by a packing $\calP$ in a measurable window $W$, and $\delta_\calP(W)=C_\calP(W)/|W|$. We consider squares $Q(c,L)=c+[0,L]^2$ and disks $B(c,R)$, with arbitrary moving centers. Let
+\[
+ D=\frac{7\pi}{24}.
+\]
+A rectangle of width $6$ and height $8$ with radius-three centers at its vertices, a radius-two center at its center, and radius-one centers at the midpoints of its vertical sides has one disk of each size per period. Its area is $48$ and its covered area is $14\pi$. The density is therefore $D$. The substantive question is whether some packing, perhaps with a different composition or with nontriangular contact faces, can improve on this value.
+
+\begin{theorem}[Sharp density]\label{thm:main}
+For every packing $\calP$, uniformly in the position of the window,
+\[
+ \limsup_{L\to\infty}\delta_\calP(Q(c,L))\le D,\qquad
+ \limsup_{R\to\infty}\delta_\calP(B(c,R))\le D.
+\]
+The bounds are attained as ordinary limits in all moving windows by a single packing, even under the additional requirement that the closed disks be pairwise disjoint.
+\end{theorem}
+\begin{theorem}[Composition rigidity]\label{thm:counts}
+Let $W_m$ be squares or disks with $|W_m|\to\infty$, and let $\calP_m$ be packings such that $\delta_{\calP_m}(W_m)\to D$. If $N_r(\calP_m,W_m)$ counts radius-$r$ centers in the closed window, then
+\[
+ \frac{N_r(\calP_m,W_m)}{|W_m|}\longrightarrow \frac1{48}
+ \qquad (r=1,2,3).
+\]
+\end{theorem}
+\begin{theorem}[Periodic rigidity]\label{thm:periodic}
+Up to translations and rotations, the doubly periodic packings of density $D$ are exactly the row packings described in \eqref{eq:rows} below, with periodic binary shift sequences. Their least period areas are precisely the numbers $48p$, $p\in\N$, $p\ge1$.
+\end{theorem}
+The key result is stronger than the density inequality. To state it, let $\calP$ be saturated and periodic under $L\Z^2$, where saturation means that an additional unit disk cannot be inserted. Write $S=\sum_v r_v^2$ per period. We shall select a power-diagram triangulation of its centers. For each edge $e=uv$ define its gap $h_e=|u-v|-r_u-r_v$. A face is exceptional if its radius multiset is neither $123$ nor $233$. Set
+\[
+ M=\#\{\text{exceptional faces per period}\},\qquad
+ \Gamma=\sum_e h_e.
+\]
+\begin{theorem}[Quantitative defect inequality]\label{thm:deficit}
+For the triangulation of Section~\ref{sec:power}, if $L>40$, then
+\begin{equation}\label{eq:deficit}
+ DL^2-\pi S\ge \eps(M+\Gamma),\qquad \eps=10^{-4}.
+\end{equation}
+\end{theorem}
+The gap term measures a continuous deviation from contact, while the exceptional-face term measures a discrete deviation from the optimal local combinatorics. Both are necessary: control of gaps alone would not distinguish competing tight contact patterns.
+
+\subsection{Context and previous results}
+For congruent disks, the density $\pi/\sqrt{12}$ is classical \cite{fejes}. With two sizes, Kennedy classified the nine ratios admitting compact packings using both sizes \cite{kennedy}; B\'edaride and Fernique subsequently proved the unrestricted optimality of a compact packing at each of these ratios \cite{bf}. Prescribed proportions lead to a separate extremal problem, studied for the ratio $\sqrt2-1$ in \cite{stoich}. The upper bounds in \cite{binary} also imply that allowing only $\{1,2\}$ or only $\{2,3\}$ does not improve on the congruent-disk density.
+
+For three sizes, see Fernique's survey \cite{survey}. Fernique, Hashemi and Sizova classified 164 normalized radius pairs admitting a compact packing with all three sizes \cite{fhs}. Our pair $(2/3,1/3)$ is case 82 in their data. The analysis of Fernique and Pchelina \cite{fp,fp2} left a substantial set of ternary cases unresolved, including this one: their numerical vertex-potential feasibility test did not supply a certificate for case 82. The reported empty feasibility polyhedron involved rational approximations, so it was not by itself an impossibility theorem for all potential methods. The rectangular configuration is also present in the work of Connelly, Gortler, Solomonides and Yampolskaya \cite[Fig.~20]{connelly}; our bound implies the comparison predicted by their torus conjecture for this configuration, since we do not even require fixed proportions. We make no assertion about other cases of that conjecture.
+
+The binary subset $\{1,3\}$ illustrates the closeness of competing arrangements. On a triangular lattice of radius-three centers with spacing $a=1+3\sqrt5$, place three mutually tangent unit disks in each elementary triangle, with centers forming an inverted equilateral triangle of side $2$. The altitude of each small center above its corresponding lattice side is $t=(a-4)/(2\sqrt3)$, and $a^2/4+t^2=16$. Each unit disk is tangent to the two large disks on that side; its distance from the third large center is $\sqrt3 a/2-t>4$. The centers are more than one unit from the sides, so different elementary triangles introduce no overlaps of the unit disks. The radius-three disks do not meet triangles not incident to their centers, because the lattice altitude exceeds three. Consequently this construction has density $30\pi/(\sqrt3(1+3\sqrt5)^2)$, just below $D$. We shall obtain the strict upper bound $D\,45000\pi/(45000\pi+1)$ for this subset, without determining its exact optimum.
+
+\subsection{The organizing principle}
+A naive triangle-by-triangle density estimate fails even in the rectangular maximizer: a tangent $123$ triangle has negative excess at density $D$, and a tangent $233$ triangle has a positive excess twice as large. The issue is not merely to sharpen local estimates, but to identify a globally consistent way of transporting excess. We use the following decomposition.
+
+First compare every triangle with its tangent reference triangle. The geometric increase of excess is bounded below by a sum of one-variable profiles of the edge gaps and signed-height terms which have nonnegative total on each shared edge. Second, distribute the reference excess among vertices, using antisymmetric transfers to encode the neighboring radii. The resulting negative balance of a vertex is compensated by its angular discrepancy from the tangent reference fan. Third, charge each gap a fraction of this demand. A gap can affect four vertex fans, and their radius words overlap. Independent worst-case estimates for these fans would give spurious combined demands. A joint finite-state estimate on their common labels instead allows the edge to pay all four charges and retain a positive margin. This is the crucial refinement over a purely vertex-local potential argument.
+
+\section{Row configurations and attainable density}\label{sec:rows}
+Let $(\sigma_n)_{n\in\Z}$ be any sequence in $\{-1,1\}$ and set $o_0=0$, $o_{n+1}-o_n=25+7\sigma_n$. In coordinates scaled by a factor of five, the centers are
+\begin{equation}\label{eq:rows}
+\begin{array}{c|cc}
+ r&5x&5y\\\hline
+ 3&50m+o_n&24n\\
+ 2&50m+o_n+25&24n\\
+ 1&50m+o_n+16\sigma_n&24n+12
+\end{array}\qquad m,n\in\Z.
+\end{equation}
+These formulas specify the entire arrangement without a diagram. The two larger sizes alternate along rows, and the unit centers sit between consecutive rows.
+\begin{proposition}\label{prop:row}
+Every arrangement \eqref{eq:rows} is saturated and has density $D$ in every moving square or round window. The count of each size per unit area tends to $1/48$. The period areas of the arrangement are
+\begin{equation}\label{eq:periods}
+ \{48p:p\in\N,\ p\ge1,\ \sigma_{n+p}=\sigma_n\ \text{for every }n\}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+In the scaled coordinates the minimum horizontal separation of unlike larger disks on one row is $25$, and equal sizes are $50$ apart. Adjacent large/medium rows differ vertically by $24$; modulo $50$ the smallest horizontal separations are $18$ for equal sizes and $7$ for different sizes. The resulting distances are $30$ and $25$, respectively. A unit center differs vertically by $12$ from either adjacent row and has minimal horizontal separations $16$ and $9$ from the large and medium centers, yielding distances $20$ and $15$. More distant rows and distinct unit-center rows have sufficient vertical separation; unit centers on one row have spacing $50$. Thus all required nonoverlap inequalities hold.
+
+In unscaled coordinates, the half-open rectangles $[10m,10m+10)\times[24n/5,24(n+1)/5)$ contain one center of each size and have area $48$. Counting rectangles wholly inside or meeting a window changes counts only in a strip of bounded width. The discrepancy is $O(L)$ in a square and $O(R)$ in a disk, uniformly in translation; replacing center weights by actual covered area introduces another error of the same order. This proves the density and count assertions.
+
+For saturation, in scaled coordinates take a prospective unit center and the vertically closest larger-disk row (upper at a tie), then the horizontally closest radius-three center of that row. Relative to this center the point has $|x|\le25$, $-12\le y<12$. Avoiding its disk and the nearest medium disk demands $x^2+y^2\ge400$ and $(25-|x|)^2+y^2\ge225$. These imply $|x|=16$, $y=-12$. If the preceding shift has sign $s$, the possibility $x=-16s$ is an existing unit center; the other lies within scaled distance $\sqrt{2^2+12^2}<20$ of a radius-three center below. No new unit disk fits.
+
+A period $(a,b)$ in scaled coordinates must satisfy $b=24q$ and $a\equiv o_{n+q}-o_n\pmod{50}$ for every $n$. Taking consecutive differences yields $7(\sigma_{n+q}-\sigma_n)\equiv0\pmod{50}$, equivalent to equality of the signs. Conversely these congruences preserve all three rows in \eqref{eq:rows}. If the shift subgroup in $\Z$ is generated by $p>0$, a basis of the period lattice is $(50,0),(o_p-o_0,24p)$, with ordinary determinant $48p$; determinants of all independent period pairs are its positive integer multiples. If the subgroup is trivial, there are no independent periods. This proves \eqref{eq:periods}. A constant sequence realizes $p=1$, and for $p>1$ a sequence negative exactly at multiples of $p$ realizes least period $p$.
+\end{proof}
+
+\section{A triangulation adapted to saturation}\label{sec:power}
+We first restrict to a saturated packing periodic under $L\Z^2$, $L>40$. Center distances are at least two, so there are finitely many centers in any bounded region. For each center $p_i$ of radius $r_i$ assign weight $w_i=(r_i+1)^2$. The reason for inflating the radii in the weights is that saturation gives
+\[
+ \min_i(\|q-p_i\|^2-w_i)<0\quad(q\in\R^2).
+\]
+Thus every point in the power cell of $p_i$ is at distance less than $r_i+1$ from it. This particular choice converts saturation into a uniform bound on each dual edge gap. Power diagrams and their duals are classical \cite{aurenhammer}; we record the details needed for the certificate, including degeneracies.
+
+\begin{lemma}[Selected power triangulation]\label{lem:power}
+There is a periodic straight triangulation of the centers, including every contact edge, such that each face $T$ has a common minimizing point $\omega_T$ for the original weights of its three vertices. For each edge $e$ with adjacent faces $T,T'$, put $H_{T,e}$ equal to the signed distance of $\omega_T$ from the line of $e$, positive toward the third vertex of $T$. Then
+\begin{equation}\label{eq:height}
+ 0\le h_e<2,\qquad H_{T,e}+H_{T',e}\ge0.
+\end{equation}
+If there are $n$ centers per period, the triangulation has $2n$ faces and $3n$ edges, with total face area $L^2$.
+\end{lemma}
+\begin{proof}
+Use auxiliary weights $w_i'=w_i+\xi_i$, $0<\xi_i<1$, with increments periodic by center orbit. In coordinates $u=q-p_i$, the defining inequalities for its cell are $2u\cdot(p_j-p_i)\le a_{ij}$, where $a_{ij}=\|p_j-p_i\|^2+w_i'-w_j'$. Separation gives
+\[
+ a_{ij}>2r_i^2+2r_i+2(r_i-1)r_j-1\ge 2r_i^2+1.
+\]
+Each center is strictly interior to its cell. The original cells lie in balls of radius $r_i+1$, and the auxiliary cells in balls of radius five, by negative minimum power. Only finitely many inequalities are needed to describe each bounded cell: distant centers cannot minimize power on that ball. The cells are bounded convex polygons.
+
+Start with equal increments $1/2$. Any triple or quadruple that can tie has centers pairwise less than ten apart, hence there are only finitely many types up to period translation; the members of each such set are distinct orbits. Three collinear centers cannot tie at the minimum, since the middle center's affine power difference would then be a convex combination of the other two everywhere, contradicting strict interiority. For noncollinear triples the equal-power point varies continuously with weights. Any triple not minimizing at equal increments has a strict witness to failure, which persists under small perturbations. Choose a small generic periodic perturbation avoiding the finitely many affine hyperplanes corresponding to fourfold ties. All selected triple ties are consequently ties of the original power diagram as well, though not necessarily at the same position.
+
+Connect centers of auxiliary cells sharing an edge. Each shared cell edge has two endpoints, each a triple tie; these triangles form the two sides of the corresponding center edge. To see the local cyclic structure, follow the boundary of one bounded cell. Its active constraints have outward normals pointing toward the neighboring centers; consecutive normals have angle strictly between zero and $\pi$, and a full turn is obtained. At their common vertex any other active normal in the intervening sector would also be active there, giving a forbidden fourth tie. Thus the triangles occur in the cyclic order of neighboring centers. The lifted-plane description of a triangle at auxiliary tie $q$ of common power $b$ is the supporting affine function $\ell(x)=2q\cdot x-\|q\|^2+b$ lying below $\|p_i\|^2-w_i'$ at every center, with equality at precisely its three vertices. Distinct supporting triangles have disjoint interiors: on the interior of either triangle its own affine function is strictly larger than that of the other. At each edge the two triangles occupy opposite sides, and at each vertex their angular sectors cover a full neighborhood. Local finiteness and the edge length bound (less than ten) make their union closed; the preceding local facts make it open, so it covers the plane. This proves the triangulation and the area identity. Summing angles counts two faces per vertex, and then incidences give three edges per vertex.
+
+If $p_i,p_j$ touch, let $d=r_i+r_j$, $t=a_{ij}/(2d^2)\in(0,1)$. At $q=(1-t)p_i+tp_j$ their auxiliary powers agree. For any other center $p_k$, the difference from their common power is
+\[
+ (1-t)a_{ik}+ta_{jk}-2t(1-t)d^2
+ > 1+2((1-t)r_i-tr_j)^2>0,
+\]
+using the preceding bound on $a$. The two cells therefore share an edge, so every contact is included.
+
+The original tie of either adjacent triangle is at distance strictly less than $r_i+1$ and $r_j+1$ from the endpoints of $e$, implying $h_e<2$. The two original ties lie on the same equal-power line perpendicular to $e$. With $T$ above the horizontal edge, the third center of $T$ imposes an upper bound on the vertical coordinate on this line, attained at $\omega_T$; the tie for $T'$ also satisfies the bound. Their ordered vertical coordinates give the second inequality of \eqref{eq:height}.
+\end{proof}
+
+\section{The geometric supply of excess}\label{sec:geom}
+For a face $T$ of radii $i,j,k$, sides $x=|ij|$, $y=|jk|$, $z=|ki|$, and area $A$, set
+\begin{equation}\label{eq:excess}
+ E(T)=DA-\tfrac12(i^2\theta_i+j^2\theta_j+k^2\theta_k).
+\end{equation}
+The angular terms are an accounting device; they need not represent sectors contained entirely in an individual triangle. Since the angles around a vertex sum to $2\pi$, their global sum is exact:
+\begin{equation}\label{eq:sumE}
+ \sum_T E(T)=DL^2-\pi S.
+\end{equation}
+Let $E_0$ denote the value at the tight triangle, with sides $i+j,j+k,k+i$. Its data are
+\[
+ A_0=\sqrt{ijk(i+j+k)},\qquad
+ \cos\theta_i^0(j,k)=1-\frac{2jk}{(i+j)(i+k)}.
+\]
+Put $\alpha=\arctan(4/3)$ and $\chi=\frac52\alpha-\frac34\pi<0$ (the last inequality follows from $\alpha<3\pi/10$). For types $123$ and $233$ their angles in radius order are respectively $(\pi/2,\alpha,\pi/2-\alpha)$ and $(\pi-2\alpha,\alpha,\alpha)$. In particular
+\begin{equation}\label{eq:chi}
+ E_0(123)=\chi,\qquad E_0(233)=-2\chi.
+\end{equation}
+It is important to preserve these identities exactly, not through rounded excess values.
+
+For notational convenience put $X=x^2,Y=y^2,Z=z^2$ and $a=(i+1)^2,b=(j+1)^2,c=(k+1)^2$. The support conditions for a triangle are $0\le h_{ij},h_{jk},h_{ki}<2$ and, cyclically,
+\begin{align}
+ 8AxH_{ij}&=2X(Z+a-c)-(X+a-b)(X+Z-Y),\label{eq:heightformula}\\
+ (2xH_{ij})^2&\le 4Xa-(X+a-b)^2.\label{eq:support}
+\end{align}
+Indeed, with the first two centers at $(0,0),(x,0)$ and the third at $(q,m)$, the horizontal coordinate $p$ of the original tie satisfies $2xp=X+a-b$, while $2xq=X+Z-Y$, $xm=2A$ and $2(pq+mH_{ij})=Z+a-c$. The power at the tie is negative, giving $p^2+H_{ij}^2\le a$. These imply \eqref{eq:heightformula}--\eqref{eq:support}. Any gap triple in $[0,2)^3$ gives a nondegenerate triangle by the strict triangle inequalities.
+
+\subsection{A finite geometric certificate}
+The original certificate specifies nonnegative piecewise-linear profiles $f_{ij;k}$ and $\eta_{ij}$ on $[0,2]$, for $1\le i\le j\le3$ and $1\le k\le3$. Endpoint order is immaterial. The knots are $m/20$ for $0\le m\le40$ and the values are integer multiples of $10^{-5}$. All vanish at zero, and $\eta_{ij}$ vanishes throughout $[0,3/5]$. The values are specified by the original public file \texttt{geometry.txt} \cite{diskrepo}. Section~\ref{sec:certificate} describes the independent verification of the following assertion.
+\begin{proposition}[Gap-profile inequality]\label{prop:profile}
+For each supported triangle,
+\begin{equation}\label{eq:profile}
+ E(T)-E_0(T)\ge\sum_{ij\subset T}\big(f_{ij;k}(h_{ij})+\eta_{ij}(h_{ij})H_{ij}\big),
+\end{equation}
+where $k$ denotes the vertex opposite the indicated side.
+\end{proposition}
+For adjacent faces $ijk,ijl$ let $F_e(h)=f_{ij;k}(h)+f_{ij;l}(h)$. The signed-height contributions of both faces on $e$ have nonnegative sum by \eqref{eq:height}, because their coefficient is the same nonnegative function. Thus Proposition~\ref{prop:profile} implies
+\begin{equation}\label{eq:supply}
+ \sum_T E(T)\ge\sum_T E_0(T)+\sum_e F_e(h_e).
+\end{equation}
+This is the transition from continuous geometry to a capacity on each edge. It avoids any decomposition into potentially overlapping defect clusters.
+
+\subsection{Analytic treatment of small gaps}
+A direct interval test at the tight triangle is inefficient, because equality holds there. Instead the mixed derivatives give an analytic lower bound which separates the three gap variables. Define
+\[
+ N=DX(Y+Z-X)+(i^2+j^2-2k^2)X+(i^2-j^2)(Y-Z).
+\]
+The area formula $16A^2=4YZ-(Y+Z-X)^2$ and differentiation of the cosine rule give
+\begin{gather*}
+ A_x=\frac{x(Y+Z-X)}{8A},\quad
+ (\theta_k)_x=\frac{x}{2A},\quad
+ (\theta_i)_x=-\frac{X+Y-Z}{4xA},\quad
+ (\theta_j)_x=-\frac{X+Z-Y}{4xA},\\
+ E_x=\frac{N}{8Ax},\quad E_{xy}=\frac{y[16A^2N_Y-N(X+Z-Y)]}{64xA^3},\\
+ E_{xx}=\frac{8A^2(2XN_X-N)-NX(Y+Z-X)}{64x^2A^3}.
+\end{gather*}
+Subscripts on $N$ denote differentiation in the squared lengths.
+\begin{lemma}\label{lem:small}
+On the gap cube $[0,3/5]^3$ the mixed second derivatives of $E$ in distinct side lengths are nonnegative. Its restriction to any coordinate axis of the gap cube is concave.
+\end{lemma}
+\begin{proof}
+After dividing the numerator bracket in $E_{xy}$ by $2X$, one obtains
+\[
+ DZ(X+Y-Z)+(k^2-i^2)(X-Y)+(i^2+k^2-2j^2)Z.
+\]
+The coefficients of $X$ and $Y$ are positive because $DZ>|k^2-i^2|$. Hence it suffices to set $X=(i+j)^2,Y=(j+k)^2$. The expression is concave in $Z$ and affine in $D$, so test its values at $Z=(i+k)^2,(i+k+3/5)^2$ and $D=9/10,1$. Over the $27$ ordered triples the minimum of these rational tests is $47151/6250>0$.
+
+On the $x$-axis set $Y=(j+k)^2,Z=(i+k)^2$ and $X=(i+j)^2+t$, where $0\le t\le8$. Twice the numerator of $E_{xx}$ has form $c_0+c_1t+c_2t^2+c_3t^3+Dt^4$. Expanding by the area identity, the maximum over the $27$ triples and $D=9/10,1$ of the four numbers $c_0,c_1,c_2+64,c_2+64+8c_3$ is $-336/5$. These are finite rational comparisons, reproducible by direct substitution. Since $Dt^4\le64t^2$, the polynomial is negative throughout. Cyclic permutations complete the proof.
+\end{proof}
+The mixed-derivative inequality implies, by integrating along successive coordinate segments,
+\[
+ E(\mathbf h)-E(\mathbf0)\ge\sum_{s=1}^3\big(E(h_s\mathbf e_s)-E(\mathbf0)\big).
+\]
+On each axis, concavity reduces comparison with the piecewise-linear $f$ to the twelve positive knots up to $3/5$ and equality at zero. The independent checker verifies all 216 distinct positive-knot comparisons, with certified lower margin $7059879/2^{36}>0$. Since $\eta=0$ in this region, the small-gap part of \eqref{eq:profile} follows. The complement is handled by the interval procedure below, not by assuming that the same derivative signs persist for all gaps.
+
+\section{Angular sensitivity and the demand induced by gaps}\label{sec:angles}
+We now describe the other half of the argument: the amount of angular correction that a gap can supply. An individual angle can vary in either direction as a side length increases. It is necessary to retain this distinction, since a reference fan with excess angle requires a decrease rather than an increase.
+\begin{lemma}[Uniform lower angles]\label{lem:angles}
+For a supported triangle or its tight reference, $\theta_i(j,k)\ge c_i(j,k)$, where the constants in the following table are in radians and the columns are indexed by unordered pairs $jk$.
+\begin{center}
+\begin{tabular}{c|rrrrrr}
+$i\backslash jk$&11&12&13&22&23&33\\\hline
+$1000c_1$&520&520&520&870&960&1130\\
+$1000c_2$&335&335&335&720&760&960\\
+$1000c_3$&250&250&250&580&630&840
+\end{tabular}
+\end{center}
+\end{lemma}
+\begin{proof}
+Here is the finite polynomial test giving these bounds. Define $p=a+b-X$, $q=a+c-Z$, $t=b+c-Y$, and
+\[
+ G=4abc+pqt-at^2-bq^2-cp^2.
+\]
+Expansion of $4XG$ gives the product of $16A^2$ and $4Xa-(X+a-b)^2$ minus the square of the right side of \eqref{eq:heightformula}. Hence $G\ge0$ by the support conditions. Use the following rational constants $C$ and $\lambda$ (the same column order as above):
+\begin{center}\small
+\begin{tabular}{c|rrrrrr}
+$10^4C_1$&8678&8678&8678&6448&5735&4266\\
+$10^4C_2$&9444&9444&9444&7518&7248&5735\\
+$10^4C_3$&9689&9689&9689&8364&8080&6674\\\hline
+$100\lambda_1$&25&25&25&12&7&7\\
+$100\lambda_2$&25&25&25&10&0&6\\
+$100\lambda_3$&25&25&25&5&0&6
+\end{tabular}
+\end{center}
+The degree-ten lower Taylor bound for cosine gives $0<C\le\cos c_i(j,k)$. For the tight triangle the desired inequality $X+Z-Y\le2C\sqrt{XZ}$ follows by substitution. For $Y\ge(j+k)^2+7$ it follows from the separate convexity in $x,z$ of $x^2+z^2-2Cxz$ and its four endpoint comparisons on $[i+j,i+j+2]\times[i+k,i+k+2]$. The same endpoint test with $Y\ge36$ covers $(i,j,k)=(1,3,3)$ when one adjacent length is at most five.
+
+For the remaining domain use the polynomial $4C^2XZ-(X+Z-Y)^2-\lambda G$. Each variable has degree at most two. Test its tensor-product quadratic Bernstein coefficients on
+\[
+ [u^2,(i+j+2)^2]\times[(j+k)^2,(j+k)^2+7]\times[v^2,(i+k+2)^2],
+\]
+where $u=i+j,v=i+k$ except that $u=v=5$ for $(1,3,3)$. To obtain the coefficients of a quadratic $f$ on $[l,r]$, transform its endpoint and midpoint evaluations into $f(l),2f((l+r)/2)-(f(l)+f(r))/2,f(r)$; apply this in the three variables. The least of the $27\cdot27$ rational coefficients is $76921/390625>0$. As the basis is nonnegative, and $\lambda G\ge0$, this gives $(X+Z-Y)^2\le4C^2XZ$. The cosine law completes the verification.
+\end{proof}
+
+\subsection{Single-edge response functions}
+Use $x_0=i+j,y_0=j+k,z_0=k+i$. Let $t(h)$ and $u(h)$ be the angles at $i$ and $k$ when the side lengths are $x_0+h,y_0,z_0$. Define the nonnegative response functions
+\begin{align}
+ R^-_{ij;k}(h)&=\pos{t(0)-\max(t(h),c_i(j,k))},\\
+ R^+_{ij;k}(h)&=\begin{cases}
+ t(\min(h,\sqrt{20}-4))-t(0),&(i,j,k)=(3,1,3),\\
+ 0,&\text{otherwise},
+ \end{cases}\\
+ O_{ij;k}(h)&=\min\{u(h),\pi-c_i(j,k)-c_j(i,k)\}-u(0).
+\end{align}
+Here $R^\pm$ describes the response at the endpoint $i$, while $O$ describes the response at the opposite vertex $k$. The latter is symmetric in $i,j$. At $h=2$ define any limiting angles by continuity from below.
+All these functions vanish at zero and are nondecreasing. Indeed, $u'(h)>0$, while $t'(h)$ is nonpositive except possibly for an initial increase when $j(i+j+k)<ik$; this happens only for $(3,1,3)$, with a maximum at $x=\sqrt{20}$. The truncation levels are consistent with the tight angle by Lemma~\ref{lem:angles}.
+\begin{lemma}[Separation of angular responses]\label{lem:response}
+In every supported triangle,
+\begin{align}
+ \theta_i^0-\theta_i&\le R^-_{ij;k}(h_{ij})+R^-_{ik;j}(h_{ki}),\label{eq:minus}\\
+ \theta_i-\theta_i^0&\le O_{jk;i}(h_{jk})+R^+_{ij;k}(h_{ij})+R^+_{ik;j}(h_{ki}).\label{eq:plus}
+\end{align}
+\end{lemma}
+\begin{proof}
+For a decrease, first reduce the opposite side to $y_0$, which cannot increase the angle. At fixed $y=y_0$ the mixed derivative in the two adjacent lengths is
+\[
+ \theta_{xz}=\frac{z}{2xA}+\frac{z(x^2+y^2-z^2)^2}{32xA^3}>0.
+\]
+The adjacent-length rectangle consists of nondegenerate triangles since all gaps are less than two. Integration over the rectangle bounds the decrease by the sum of the separate single-side decreases. The decrease is also at most $\theta_i^0-c_i(j,k)$. Applying $\min(a+b,K)\le\min(a,K)+\min(b,K)$ to the positive parts gives \eqref{eq:minus}.
+
+For an increase, scale both adjacent lengths down by $\max(x_0/x,z_0/z)$, leaving the opposite length unchanged. The angle cannot decrease, and one adjacent length returns to its tight value. Suppose it is $z_0$. When maximizing the angle over the remaining $x$-interval, the derivative formula from Section~\ref{sec:geom} shows that the maximum is attained at $x_0$, except possibly for the triple $(3,1,3)$. In that case the maximizing length is $s^*=\min(x',\sqrt{z_0^2-y^2})$ if the derivative at $x_0$ is positive, where $x'$ is the scaled adjacent length. For $s\in[x_0,s^*]$ and opposite length $t\in[y_0,y]$, the area increases with $s$ because $A_s=s(t^2+z_0^2-s^2)/(8A)>0$. The derivative of the angle at $i$ in the opposite length is $t/(2A)$. Thus the extra angle obtained from varying $x_0$ to $s^*$ is nonincreasing as the opposite length runs from $y_0$ to $y$. It is bounded by $R^+_{ij;k}(h_{ij})$ at $y_0$. Exchange the adjacent sides if it is $x_0$ that was restored. Finally the total increase is bounded by $\pi-c_j(i,k)-c_k(i,j)-\theta_i^0$. The truncation in $O$ is therefore valid, proving \eqref{eq:plus}.
+\end{proof}
+
+\section{Reference balances and a local transport law}\label{sec:balance}
+The tangent reference triangles are not themselves a realizable global packing. Their purpose is to assign a combinatorial reference balance to each vertex. The discrepancy from the actual angle sum forces a quantitative cost in the gaps. To exploit this, one needs a distribution of reference excess for which a balanced tangent fan never has negative balance.
+
+\subsection{Corner shares and antisymmetric transfers}
+Let $V_i(j,k)$ be the corner share at radius $i$ with other radii $j,k$. In the original certificate the rational parts $V_i^*(j,k)$ are given by
+\begin{center}
+\begin{tabular}{c|rrrrrr}
+$10^5V_i^*$&11&12&13&22&23&33\\\hline
+1&538&-1232&-1852&-1530&-4971&-8942\\
+2&2589&949&4256&2166&298&-5222\\
+3&-653&715&475&5114&2611&4627
+\end{tabular}
+\end{center}
+Define $V_2(1,3)=V_2^*(1,3)+\chi$ and $V_2(3,3)=V_2^*(3,3)-2\chi$, with all other shares unchanged. The certificate satisfies
+\begin{equation}\label{eq:corner}
+ V_i(j,k)+V_j(k,i)+V_k(i,j)\le E_0(ijk)-\eps\ind_{ijk\notin\{123,233\}}.
+\end{equation}
+For $123$ and $233$ the rational parts add to zero and the identity \eqref{eq:chi} is exact. The other eight inequalities follow by rational enclosures of the tight angles and areas; the independent checker gives a minimum lower margin of $1694016/2^{36}>0$ after reserving $\eps$.
+
+To define the transfer, take an edge $ij$ with opposite vertices $k,l$. Denote by $a,b,c,d$ the opposite radii across sides $ik,il,jk,jl$, respectively, in the four triangles beyond the two faces of $ij$. Letters here denote radius values, not necessarily distinct vertices. The transfer credited to the endpoint $i$ is $W(i,j,k,l,a,b,c,d)$. The original public file \texttt{fees.txt} contains the 18 rational corner numerators, followed by $3^8=6561$ transfer numerators in units of $10^{-5}$ (lexicographic order, last index fastest). They obey
+\begin{equation}\label{eq:antisym}
+ \begin{split}
+ W(i,j,k,l,a,b,c,d)&=W(i,j,l,k,b,a,d,c)\\
+ &=-W(j,i,k,l,c,d,a,b).
+ \end{split}
+\end{equation}
+Consequently an edge transfer cancels exactly between its endpoints, irrespective of the global contact pattern. This allows local reference balances to depend on more than the radii of a single triangle without changing the total reference budget.
+
+\subsection{Fans and their angular defects}
+At a vertex of radius $i$, let $w=(w_z)_{z\bmod n}$ be the cyclic list of neighboring radii. Let $u_z$ be the opposite radius across the edge joining neighbors $z,z+1$. For an abstract pair of cyclic words $(w,u)$ we call the fan admissible when $n\ge3$ and $\sum_zc_i(w_z,w_{z+1})\le2\pi$. Every geometric fan is admissible, and since $c_i\ge1/4$, one has $n\le25$. Define
+\begin{align}
+ W_z&=W(i,w_z,w_{z-1},w_{z+1},w_{z-2},w_{z+2},u_{z-1},u_z),\\
+ B_v&=\sum_z[V_i(w_z,w_{z+1})+W_z],\\
+ d_v&=2\pi-\sum_z\theta_i^0(w_z,w_{z+1}),\\
+ L_v&=\pos{-B_v}.
+\end{align}
+The two sums are invariant under reversal by \eqref{eq:antisym}. Summing \eqref{eq:corner} over faces and adding the canceling transfers gives
+\begin{equation}\label{eq:ref}
+ \sum_T E_0(T)\ge\eps M+\sum_vB_v.
+\end{equation}
+The certificate also establishes that $B_v\ge0$ whenever $|d_v|\le10^{-7}$ (see Section~\ref{sec:finitefans}). In particular a zero angular defect has no demand.
+
+Consider the gap of an edge $e=ij$ with opposite radii $k,l$. For each affected vertex $v$, define $g_{v,e}(h)$ as follows:
+\begin{center}
+\begin{tabular}{c|cc}
+ & $d_v<0$ & $d_v>0$\\\hline
+endpoint $i$ & $R^-_{ij;k}+R^-_{ij;l}$ & $R^+_{ij;k}+R^+_{ij;l}$\\
+opposite $k$ & $0$ & $O_{ij;k}$
+\end{tabular}
+\end{center}
+All functions are evaluated at $h$. Exchange the appropriate letters for the other two vertices. For $d_v=0$ or vertices not among the four, put $g_{v,e}=0$. This is an upper bound for the angular change attributable to that gap in the required direction. Assign the charge
+\begin{equation}\label{eq:charge}
+ P_{v,e}(h)=\begin{cases}
+ \min\{L_v,L_vg_{v,e}(h)/|d_v|\},&d_v\ne0,\\
+ 0,&d_v=0.
+ \end{cases}
+\end{equation}
+The ratio $L_v/|d_v|$ converts angular correction into reference-excess demand. Capping the charge at $L_v$ is essential for controlling large gaps; the cap does not impede full payment of the vertex.
+\begin{lemma}[Automatic vertex payment]\label{lem:payment}
+For each geometric fan, $B_v+\sum_eP_{v,e}(h_e)\ge0$.
+\end{lemma}
+\begin{proof}
+For a nonzero defect, sum \eqref{eq:minus} or \eqref{eq:plus} over the fan according to its sign. Actual angles total $2\pi$, so $\sum_e g_{v,e}(h_e)\ge|d_v|$. Each radial edge affects two face angles at $v$ and each opposite edge one, exactly as in the definition of $g$. Dividing by $|d_v|$ and truncating each nonnegative summand at one preserves the property that their sum is at least one. Multiplication by $L_v$ gives total charges at least $L_v$. If $d_v=0$, the certificate's zero-defect inequality gives $B_v\ge0$, which is sufficient.
+\end{proof}
+The remaining difficulty is a simultaneous capacity inequality for the four charges on an edge. The argument cannot charge each vertex independently and then assume that the four worst cases fit together. This is addressed next.
+
+\section{Finite-state analysis of cyclic fans}\label{sec:finitefans}
+The transfer function uses the marked neighbor and its two predecessors and two successors, as well as two outer letters. Its finite memory can be exploited rather than enumerating arbitrary outer words. This section describes the exact reductions in the discrete certificate of \cite{source}.
+
+\subsection{Closed walks and two exceptional regimes}
+Fix $i$. Form a directed graph with the $3^5$ words of length five over $\{1,2,3\}$ as states. For each seven-tuple $(j,k,l,a,b,c,d)$ put an arc
+\[
+ (a,k,j,l,c)\longrightarrow(k,j,l,b,d).
+\]
+Consecutive positions of a fan give a closed walk. A lower bound for each arc's weight is a sufficient certificate if it dominates a potential difference $\rho(t)-\rho(s)$: summing around the walk proves nonnegativity. Such potentials can be found by successive shortest-path relaxations starting at zero and verified by checking every arc; the accompanying checker uses at most $243$ passes and then explicitly tests every arc. This is a finite rational comparison, not an assumption of nonnegative cycles.
+
+For near-zero defects the following tight-angle lower endpoints, in microradians, are used; adding one gives an upper endpoint.
+\begin{center}\small
+\begin{tabular}{c|rrrrrr}
+ &11&12&13&22&23&33\\\hline
+1&1047197&1230959&1318116&1459455&1570796&1696124\\
+2&679673&841068&927295&1047197&1159279&1287002\\
+3&505360&643501&722734&823033&927295&1047197
+\end{tabular}
+\end{center}
+The independent checker verifies these enclosures directly from the rational cosines of the tight angles using outward-rounded inverse trigonometric evaluation. Let $m_{jk}$ be the counts of adjacent unordered pairs in $w$, and $b$ the row of this table for $i$. If $|d_v|\le10^{-7}$ then
+\[
+ b\cdot m\le6283186.1,\qquad (b+\mathbf1)\cdot m\ge6283183.9.
+\]
+The first inequality bounds the total count by $6,9,12$ at the three centers. Enumerating the six nonnegative counts within these bounds gives the following necessary pair restrictions and replacements for the rational share times $10^5$:
+\begin{center}\small
+\begin{tabular}{c|l|l|l|r}
+$i$&Pairs&Relation&Replacements&Arcs\\\hline
+1&11,23&none&538,$-4971$&27\\
+2&13,22,33&$m_{13}=2m_{33}$&1645,2166,0&126\\
+3&12,23,33&$m_{12}=m_{23}$&3326,0,4627&261
+\end{tabular}
+\end{center}
+The replacements leave the total share unchanged, including cancellation of the symbolic $\chi$ terms at radius two. Retain an arc only if $ak,kj,jl,lb$ are allowed pairs and use the replacement for $jl$ plus $10^5W$ as its weight. The potential tests on these graphs give $B_v\ge0$ for near-zero defects. The accompanying checker verifies the count restrictions, the exact share replacements, and all $27+126+261$ potential inequalities using the original transfer array.
+
+A second simplification handles large negative defects at radii two and three. Put $(\beta_2,K_2)=(.056,7)$, $(\beta_3,K_3)=(.051,4)$. On the full graph use arc weights $V_i(j,l)+W(i,j,k,l,a,b,c,d)+\beta_i\theta_i^0(j,l)$, enclosed from below on a $2^{-36}$ grid. The independent tests of potential differences on all $2187$ arcs for each radius yield $B_v+\beta_i(2\pi-d_v)\ge0$. Consequently, if $d_v<-K_i$, then
+\begin{equation}\label{eq:large}
+ L_v/|d_v|\le\beta_i(1+2\pi/K_i).
+\end{equation}
+The opposite-vertex charge is zero for such defects. This bound permits the remaining word enumeration to omit the large negative regime.
+
+\subsection{Exact minimization over the outer word}
+Fix $i$ and $w$. Let $s$ be the total coefficient of $\chi$ in its corner shares. At step $z$, write $(a,k,j,l,b)=(w_{z-2},w_{z-1},w_z,w_{z+1},w_{z+2})$ and form a $3\times3$ matrix
+\[
+ M_z(c,d)=V_i^*(j,l)+W(i,j,k,l,a,b,c,d).
+\]
+Using min-plus multiplication $(A\otimes B)_{pq}=\min_r(A_{pr}+B_{rq})$, the smallest possible balance over all outer words is
+\begin{equation}\label{eq:minplus}
+ s\chi+\min_c(M_0\otimes\cdots\otimes M_{n-1})_{cc}.
+\end{equation}
+The reason is that a summand depends on $u_{z-1},u_z$ alone, and the diagonal enforces periodic closure. For fixed $u_{z-2},u_{z-1},u_z,u_{z+1}=e,c,d,f$ respectively, the minimum is
+\begin{equation}\label{eq:marked}
+ s\chi+M_{z-1}(e,c)+M_z(c,d)+M_{z+1}(d,f)
+ +(M_{z+2}\otimes\cdots\otimes M_{z+n-2})(f,e).
+\end{equation}
+The last product has $n-3$ factors; when it is empty the identity matrix has zero diagonal and infinite off-diagonal entries. Inconsistent cyclic prescriptions give $+\infty$. This proves both formulas by elementary dynamic programming, with only three states per step.
+
+\subsection{Enumeration and marked demand tables}
+Generate the inner words by extending one letter at a time, starting with each possible first letter and restricting appended letters to be at least the first. For each prefix, reject extension if the sum of lower angle bounds for adjacent pairs already exceeds $2\pi$. At radii two and three likewise reject a prefix if its lower tight-angle sum exceeds $2\pi+K_i$. Positivity of all missing angles makes these safe pruning rules for the regime not covered by \eqref{eq:large}. At length at least three, test closure including the final-to-first pair. Keep a least cyclic rotation, both orientations if distinct, and all possible marks. A failed closure does not imply a failed extension. Closed admissible words have length at most 25; open prefixes satisfying the first test have length at most 26.
+
+The independent checker reproduces the following retained counts (the sign columns refer to interval enclosures of $d_v$):
+\begin{center}
+\begin{tabular}{crrrr}\toprule
+Center & Words & Negative & Contains zero & Positive\\\midrule
+1&4216&4174&2&40\\
+2&177156&176909&3&244\\
+3&320312&318832&4&1476\\\bottomrule
+\end{tabular}
+\end{center}
+For each word compute a lower bound for $B_v$ using \eqref{eq:minplus} and an interval for $d_v$. Combine the coefficient $s$ of $\chi$ before rounding. A word is settled either by a nonnegative lower balance or by the near-zero graph when the defect interval lies in $[-10^{-7},10^{-7}]$. For any remaining word a sign must be certified; otherwise the checker fails. For each such word with potentially negative balance, mark every relevant position and prescribe the four outer letters in \eqref{eq:marked}. If $b_*$ is the resulting lower balance and $d_*>0$ is the distance of the defect interval from zero, store
+\begin{equation}\label{eq:pairs}
+ (\ell_*,r_*)=(\pos{-b_*},\pos{-b_*}/d_*),
+\end{equation}
+rounded upwards. These bounds dominate $L_v,L_v/|d_v|$ for every completion of the marked data. A pair dominated coordinatewise by another may be deleted, since later estimates are increasing in both coordinates. No choice of an exterior word realizing the minimum is necessary. We only require a valid upper envelope of possible demands.
+
+\section{Compatibility of the four edge fans}\label{sec:compat}
+The capacity of an edge must cover both endpoint fans and both opposite fans. Their overlap is the information lost by independent local estimates. We retain precisely a finite collection of shared labels and optimize over the common assignments.
+\subsection{Encoding the shared neighborhood}
+Let $ij$ be the central edge, $ijk,ijl$ its incident faces, and $a,b,c,d$ the further opposite radii across $ik,il,jk,jl$ as in Section~\ref{sec:balance}. Consider the triangle $ika$. Define the two-entry label $A$ by the opposite radii across $ia$ and $ka$, in that order, from this triangle. Define $B$ in the same way for $ilb$, across $ib,lb$; define $C$ for $jkc$, across $jc,kc$; and $D_*$ for $jld$, across $jd,ld$. Each label has nine possibilities. We use $D_*$ here to avoid confusion with the density constant $D$. These descriptions identify all radii required by the original neighborhood diagram, including cases where some vertices coincide.
+
+In the fan at $i$, choose the traversal for which neighbor $j$ is between $k$ and $l$, at mark $z$. The five consecutive neighbors are $(a,k,j,l,b)$, and $(u_{z-1},u_z)=(c,d)$. The two labels read from this fan are
+\[
+ A=(w_{z-3},u_{z-2}),\qquad B=(w_{z+3},u_{z+1}).
+\]
+In the opposite fan at $k$, mark consecutive neighbors $i,j$ beginning at $z$. The four consecutive entries $(w_{z-1},w_z,w_{z+1},w_{z+2})$ are $(a,i,j,c)$ and $u_z=l$. This fan reads $A=(u_{z-1},w_{z-2})$ and $C=(u_{z+1},w_{z+3})$. Interchanging endpoints or opposite vertices gives the other two readings. Equivalently the data at the four marks are
+\begin{center}\small
+\begin{tabular}{c|l|c}
+Fan center & Prescribed radius list & Shared labels\\\hline
+$i$&$(i,j,k,l,a,b,c,d)$&$A,B$\\
+$j$&$(j,i,k,l,c,d,a,b)$&$C,D_*$\\
+$k$&$(k,a,i,j,c,l)$&$A,C$\\
+$l$&$(l,b,i,j,d,k)$&$B,D_*$
+\end{tabular}
+\end{center}
+For endpoints the list is the list of transfer arguments. For opposite vertices it is the center, four successive neighbor radii, and the outer letter at the mark. These rules follow from the cyclic order of incident triangles, and remain valid if outer vertices coincide. Four abstract marked fans are compatible if these shared lists and labels can be assigned consistently. Every actual quadruple of fans is compatible. No converse is needed: the set of compatible abstract data may be larger than the geometrically realizable set.
+
+\subsection{Why independent maximization loses the bound}
+The source provides an explicit obstruction to independent fan maximization. For radius list $11113333$ and $h=1/10$, the capacity after reserving $\eps h$ is $0.10087$. Both endpoint fans can separately use $w=11331,u=31113$ and the two opposite fans $w=1133,u=1212$ at mark zero. These agree on the eight inner radii and meet the individual admissibility tests. Their combined charge is greater than $0.10602$, but the label $A$ is $(3,1)$ at the endpoint and $(2,3)$ at the opposite vertex. They cannot occur together. With common labels imposed, the source's estimate for this radius list and gap is at most $0.10074$. The improvement is decisive despite the small numerical difference: it removes an artificial demand rather than increasing geometric supply. This example uses the original profiles and transfer coefficients.
+
+\subsection{The edge capacity theorem}
+\begin{proposition}[Compatible four-fan inequality]\label{prop:capacity}
+For every compatible quadruple of admissible marked fans and $0\le h<2$,
+\begin{equation}\label{eq:capacity}
+ P_{i,e}(h)+P_{j,e}(h)+P_{k,e}(h)+P_{l,e}(h)
+ \le F_e(h)-\eps h.
+\end{equation}
+\end{proposition}
+Here is the finite verification of this assertion as organized in the source. For an interval $[a_*,b_*]$ contained in one of the 40 knot segments, divide the desired inequality by $h>0$. Since $F_e$ is affine there, its ratio to $h$ has a lower bound given by the smaller of its endpoint ratios; on the initial segment use only the right endpoint. For a pair from \eqref{eq:pairs} and an upper bound $G_*$ on $g_{v,e}(h)/h$, one has
+\begin{equation}\label{eq:pairbound}
+ P_{v,e}(h)/h\le\min\{\ell_*/a_*,r_*G_*\},
+\end{equation}
+where the first bound is omitted if $a_*=0$. For each nonnegative response function $v(h)$, monotonicity supplies $v(b_*)/a_*$ when $a_*>0$. If $\kappa$ is a nonnegative upper bound on its slope, another upper bound is the maximum endpoint value of $[v(a_*)+(h-a_*)\kappa]/h$ (or $\kappa$ at zero). Take the better available bound for each summand. Derivatives on nonconstant portions of $R^-,R^+,O$ follow from Section~\ref{sec:geom}, namely $(x^2+y^2-z^2)/(4xA)$, its negative, and $x/(2A)$, respectively. Bound the positive part of the derivative and split at the truncation points. Where a zero area lower bound prevents slope estimation, use monotonicity. The first segment admits a positive area lower bound.
+
+For each list of radii and shared labels, take the maximum over the retained demand pairs with the corresponding mark and sign; at an opposite mark minimize the balance over the additional outer letter not specified by the labels. Use zero for empty lists; add the independent bound \eqref{eq:large} as an alternative for negative endpoint defects at radius two or three. Thus we obtain upper bounds $p_i(A,B),p_j(C,D_*),p_k(A,C),p_l(B,D_*)$ on the normalized charges. If the sum of the separate maxima is already sufficiently small, it suffices. Otherwise, the correct joint maximum is
+\begin{equation}\label{eq:eliminate}
+ \max_{A,D_*}\left\{
+ \max_B[p_i(A,B)+p_l(B,D_*)]
+ +\max_C[p_j(C,D_*)+p_k(A,C)]\right\}.
+\end{equation}
+Indeed, after fixing $A,D_*$ the choices of $B,C$ are independent; additional vertex coincidences in a geometric fan can only reduce the set of choices. This is variable elimination on a four-cycle of pairwise factors, with each label taking only nine values. The independent checker tests \eqref{eq:eliminate} (or the simpler independent upper bound) against a lower bound for $F_e(h)/h$, requiring a difference of at least $\eps$. It uses outward rounding at scale $2^{-36}$ and bisects both halves of every undecided interval. All $3^8$ radius lists are included, grouping by the central four radii. In our independent run there were 5228 interval visits and 264848 comparisons, of which 15870 invoked the common-label maximum. The maximal depth was five; the least certified difference before reserving $\eps$ was $6979281/2^{36}>10^{-4}$. At zero all charges and profiles vanish. These comparisons prove \eqref{eq:capacity} for the numerical certificate. The strict margin permits both density optimality and gap rigidity.
+
+\section{The global inequality and arbitrary observation windows}\label{sec:global}
+\begin{proof}[Proof of Theorem~\ref{thm:deficit}]
+Combine the independently verified profile and compatible-fan inequalities with \eqref{eq:sumE}, \eqref{eq:supply}, \eqref{eq:ref}, and \eqref{eq:capacity}. Every edge is charged precisely once for each of its four incident vertices. We find
+\begin{align*}
+ DL^2-\pi S
+ &\ge\sum_T E_0(T)+\sum_eF_e(h_e)\\
+ &\ge\eps(M+\Gamma)+\sum_v\left(B_v+\sum_eP_{v,e}(h_e)\right)\\
+ &\ge\eps(M+\Gamma),
+\end{align*}
+where the final inequality is Lemma~\ref{lem:payment}. There is no disjoint-cluster selection or possible double counting of geometric excess: the capacity comparison is performed on each edge separately, and the vertex demand is satisfied by the sum of its incident charges.
+\end{proof}
+
+\begin{lemma}[Completion of a square]\label{lem:complete}
+Given any packing and square $Q(c,L)$ with $L>40$, retain disks wholly in the square, translate by $-c$, and repeat with periods $L\Z^2$. Complete it to a saturated packing by adding $b$ orbits of unit disks. If $S$ is the resulting sum of squared radii per period, then
+\[
+ C_\calP(Q(c,L))=\pi(S-b)+\rho,\qquad 0\le\rho\le24L.
+\]
+At most $24L/\pi$ centers originally in the closed square are discarded.
+\end{lemma}
+\begin{proof}
+The retained disks have disjoint interiors under repetition. Their area per period equals the sum of their disk areas: intersect all translates of one disk with a fundamental square and translate the pieces back. The number of orbits is at most $L^2/\pi$. If an additional unit disk fits, its orbit also fits because distinct translates of its center are at least $L$ apart; consequently finitely many insertions suffice for saturation. Any discarded disk meeting the square contributes only within distance six of its boundary, giving the area estimate. A discarded center within the square is within three of a side. Its open unit disk lies in one of four rectangles of dimensions $L+2$ and $5$. These open disks are disjoint, and $20(L+2)\le24L$, giving the count bound.
+\end{proof}
+Applying Theorem~\ref{thm:deficit} to the completion and any selected triangulation yields the uniform estimate
+\begin{equation}\label{eq:window}
+ DL^2-C_\calP(Q(c,L))\ge\pi b+\eps(M+\Gamma)-24L.
+\end{equation}
+In particular, the covered fraction is at most $D+24/L$. To transfer this to a disk of radius $R$, tile the plane by squares of side $s=\sqrt R$. Squares meeting the disk lie in the concentric disk of radius $R+\sqrt2s$, while wholly contained squares cover the disk of radius $R-\sqrt2s$ for large $R$. Thus a uniform upper (respectively lower) square-density bound gives the same asymptotic bound for round windows. The row configurations attain $D$ by Proposition~\ref{prop:row}.
+
+To forbid tangencies without losing density, move each center $(x,y)$ to $(x+\arctan x,y+\arctan y)$. Each nonzero coordinate difference increases strictly in absolute value, so all pairwise distances increase strictly. Each coordinate displacement is less than two; only disks within a bounded-width strip about a window boundary can affect the difference in its covered area. More explicitly, any original disk meeting the square inset by nine is wholly contained in the full square after displacement; the inset loses at most $36L$ area. Applying the same observation to the inverse correspondence proves that the two covered fractions differ by at most $36/L$ in every sufficiently large square. The row pattern after displacement therefore has the same uniform limit, also in round windows. This proves Theorem~\ref{thm:main}.
+
+\begin{corollary}[Strict gap for the binary subset]\label{cor:binary}
+If only radii one and three are used, the upper density is at most $D\,45000\pi/(45000\pi+1)$.
+\end{corollary}
+\begin{proof}
+The completion does not add radius-two disks. Therefore all faces are exceptional. By Lemma~\ref{lem:power}, $M=2n$ for $n$ centers, while $S\le9n$. Hence $DL^2\ge(\pi+1/45000)S$. Lemma~\ref{lem:complete} bounds original covered area by $\pi S+24L$. Divide by $L^2$ and take the upper limit; the round-window transfer is identical.
+\end{proof}
+
+\section{Stability and the proportions of the three radii}\label{sec:stability}
+The positive margin in the edge certificate yields more than the absence of denser packings. It identifies two geometric quantities whose vanishing density characterizes near-maximality. We now show that this information determines the limiting number of disks of every radius.
+
+In a saturated square period define
+\[
+ q_T=\ind_{T\text{ exceptional}}+1000\sum_{e\subset T}h_e,
+ \qquad Q_v=\sum_{T\ni v}q_T,
+ \qquad Q^*=\sum_vQ_v=3M+6000\Gamma.
+\]
+The last identity counts three corners per triangle and two triangles per edge. Write $a_v$ for the number of faces of type $123$ at $v$.
+\begin{lemma}[Local incidence rigidity]\label{lem:incidence}
+If $Q_v<1$, then the incident counts of types $(123,233)$ are $(4,0),(4,2),(4,4)$ for radii one, two and three, respectively. In particular
+\begin{equation}\label{eq:av}
+ |a_v-4|\le21Q_v,\qquad a_v\ge4-4Q_v.
+\end{equation}
+\end{lemma}
+\begin{proof}
+If $Q_v<1$, all incident triangles are nonexceptional and every one of their gaps is less than $\tau=10^{-3}$. Let $q=\cos\theta_i^0$ for the angle at the vertex of radius $i$, and use adjacent tight lengths $x_0,z_0$ and opposite tight length $y_0$. For these two face types $x_0-qz_0,z_0-qx_0\ge0$. If the corresponding increments are $u,w$ and $v'$, then
+\begin{align*}
+ 2(x_0+u)(z_0+w)(\cos\theta_i-q)
+ &=2(x_0-qz_0)u+2(z_0-qx_0)w\\
+ &\quad+u^2+w^2-2quw-2y_0v'-(v')^2.
+\end{align*}
+The quadratic in $u,w$ is between zero and $(u+w)^2$. Bounding the numerator and using the denominator at least $2x_0z_0$ gives
+\[
+ q-\frac{2y_0\tau+\tau^2}{2x_0z_0}\le\cos\theta_i\le
+ q+\frac{2(1-q)(x_0+z_0)\tau+4\tau^2}{2x_0z_0}.
+\]
+The resulting angle enclosures, in units of $1/20000$ radians, are
+\begin{center}
+\begin{tabular}{c|cc}
+$i$&123&233\\\hline
+1&$[31404,31425]$&--\\
+2&$[18540,18553]$&$[25734,25746]$\\
+3&$[12845,12895]$&$[18525,18570]$
+\end{tabular}
+\end{center}
+The accompanying checker verifies these bounds by enclosing the inverse cosines of the rational bounds just obtained. A full turn in these units lies strictly between 125663 and 125664. Eleven angles exceed that total even using the smallest lower endpoint. For each radius, enumerate pairs of nonnegative counts of total at most ten (the second count is zero for radius one); retain only if the lower-angle sum is at most 125663 and the upper-angle sum is at least 125664. The only pairs retained are those in the statement. Finally when $Q_v\ge1$, the uniform degree bound 25 gives both inequalities in \eqref{eq:av}.
+\end{proof}
+
+\begin{lemma}[Global incidence counts]\label{lem:globalcounts}
+Let $n_r$ be the count of radius $r$ per period, and $n=n_1+n_2+n_3$. Then
+\begin{equation}\label{eq:globalcounts}
+ 4|14n_r-S|\le273Q^*,\qquad 14n-3S\le205Q^*.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For fixed $r$ put $T_r(i)=14\ind_{i=r}-i^2$. The three values on any face of type $123$ sum to zero; thus $\sum_va_vT_r(r_v)=0$. Since $|T_r(i)|\le13$, \eqref{eq:av} implies
+\[
+ 4|14n_r-S|=\left|\sum_v(4-a_v)T_r(r_v)\right|\le273Q^*.
+\]
+Sum the three upper bounds and use $3\cdot273/4\le205$.
+\end{proof}
+
+\begin{lemma}[A converse deficit estimate]\label{lem:converse}
+In a saturated square period,
+\begin{equation}\label{eq:converse}
+ DL^2-\pi S\le1000Q^*\le6000000(M+\Gamma).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Put $A_T^*=12-6\ind_{T\text{ of type }123}$. The four factors of Heron's formula for $16A^2$ lie in $[0,24]$ both for a tight triangle and for the actual triangle. Each factor changes by at most the sum of its three gaps. Telescoping the product gives an upper bound $4\cdot24^3\sum_{e\subset T}h_e$ on the change. For the two nonexceptional types the tight areas are $6$ and $12$; for any tight type $16A_0^2\le16\cdot27\cdot9$. Consequently $16(A^2-(A_T^*)^2)\le10^5q_T$, which implies $A\le A_T^*+1000q_T$ (if $A>A_T^*$ divide by $16(A+A_T^*)\ge192$). Sum over the $6n$ corners and use \eqref{eq:av} to obtain
+\[
+ 3L^2\le72n-6\sum_va_v+1000Q^*\le48n+1024Q^*.
+\]
+As $D=7\pi/24$, this yields
+\[
+ DL^2-\pi S\le\pi\left(\frac{205}{3}+\frac{7\cdot1024}{72}\right)Q^*\le1000Q^*
+\]
+by \eqref{eq:globalcounts}; the definition of $Q^*$ gives the second inequality.
+\end{proof}
+
+\begin{theorem}[Two-sided window criterion]\label{thm:criterion}
+For the completion and triangulation of any square $Q(c,L)$ with $L>40$, let $b,M,\Gamma$ be as above. Then
+\begin{equation}\label{eq:criterion}
+ \pi b+\frac{M+\Gamma}{10000}-24L\le DL^2-C_\calP(Q(c,L))
+ \le\pi b+6000000(M+\Gamma).
+\end{equation}
+For any sequence with $L\to\infty$, allowing the packings, positions, completions and triangulations to vary, the covered fraction tends to $D$ if and only if $(b+M+\Gamma)/L^2\to0$.
+\end{theorem}
+\begin{proof}
+The lower bound is \eqref{eq:window}, and the upper bound follows from \eqref{eq:converse} and Lemma~\ref{lem:complete}, since $\rho\ge0$. Divide by $L^2$. All three defect quantities are nonnegative.
+\end{proof}
+For a fixed packing, the analogous criterion for its upper square density to equal $D$ is that the lower limit of the normalized defect sum be zero. This is a statement about local defect density, not a claim that a nonperiodic maximizer must be an exact row configuration. In particular, removing finitely many disks from a row configuration does not change its upper density.
+
+\begin{proof}[Proof of Theorem~\ref{thm:counts}]
+First take square windows. Theorem~\ref{thm:criterion} gives $b+M+\Gamma=o(L^2)$. Hence $Q^*=o(L^2)$ and Lemma~\ref{lem:complete} gives $S/L^2\to D/\pi=7/24$. Lemma~\ref{lem:globalcounts} then implies $n_r/L^2\to1/48$. The original count differs from the completed one by at most $b+24L/\pi$, so the assertion follows for the original square as well.
+
+For round windows, fix a tolerance $\xi>0$. The uniform square result implies that there exist $s_0$ and $\eta>0$ such that every square of side $s\ge s_0$ and covered fraction at least $D-\eta$ has each radius count per area within $\xi$ of $1/48$. Otherwise a sequence of counterexamples of sides at least $m$ and fractions at least $D-1/m$ would contradict the square result, using the uniform upper bound.
+
+Tile a round window of radius $R$ by all intersecting closed squares of side $s=\sqrt R$. Their union has area $\pi R^2+o(R^2)$ and the mean covered fraction tends to $D$. The square upper bound $D+24/s$ implies that the proportion of tiles with fraction below $D-\eta$ tends to zero. The count per tile area is bounded uniformly by $(s+2)^2/(\pi s^2)$, by the disjoint open unit disks about centers. All other tiles satisfy the desired $\xi$ bound. Counts on grid lines are overcounted by only $O(R^2/s)$, and the centers in the union but outside the observation disk have disjoint unit neighborhoods contained in an annulus with area $o(R^2)$. Dividing by the disk area and letting $\xi\downarrow0$ proves the result. Sequences mixing the two shapes are covered by the respective arguments.
+\end{proof}
+
+\section{Classification of periodic extremizers}\label{sec:rigidity}
+An exact maximizer need not have a unique global orientation or a small period. The right rigidity assertion is that the contacts force a tiling by two sorts of rhombi, and this tiling has a straight row direction. We derive this from a local group action rather than imposing the row structure in advance.
+
+\subsection{Recovering the contacts}
+Call a counterclockwise triple of mutually tangent disks of type $123$ or $233$ a good corner. Call a nonempty packing perfect if each disk begins a good corner and each ordered touching pair can be extended to a good corner in that order.
+\begin{lemma}\label{lem:perfect}
+Every doubly periodic packing of density $D$ is perfect.
+\end{lemma}
+\begin{proof}
+Let $u,v$ be independent periods, $F$ their half-open fundamental parallelogram, $d=C_\calP(F)/|F|$, and $B=2(\|u\|+\|v\|)$. The tiles of this lattice meeting or contained in a square give
+\[
+ d(L-B)^2\le C_\calP(Q(c,L))\le d(L+B)^2\qquad(L>B).
+\]
+Indeed their diameters are at most $B/2$, and all have the same covered area by periodicity. The corresponding window limits are uniform, so $d=D$ for the maximizer. Complete the trimmed squares $Q(0,L)$ as in Lemma~\ref{lem:complete}. By Theorem~\ref{thm:criterion}, their total defect is $o(L^2)$. If $b_v^*$ denotes $Q_v$ plus the number of added neighbors of $v$, then
+\[
+ \sum_v b_v^*\le3M+6000\Gamma+25b=o(L^2).
+\]
+Fix an original disk $a$. Its orbit under the original period lattice contains $\Omega(L^2)$ copies in the square inset by 13, all retained after trimming. The mean of $b_v^*$ among these copies is $o(1)$. Translate their potential original neighbors back to the fixed disk: they come from the finite set of centers within distance ten of $a$. Choose $0<\eta\le1$ smaller than every strictly positive separation gap between disks in this finite set, using $\eta=1$ if none exists. A copy with $b_v^*<\eta$ has no added neighbor, only nonexceptional incident faces, and all gaps of those faces strictly below $\eta$. These gaps must be zero by the choice of $\eta$. The inset and the edge bound ensure that the neighbors are original disks in the same window. The fan is nonempty; every contact of the fixed disk is present around this copy, and Lemma~\ref{lem:power} selects every contact edge. Its left face supplies a good corner. Translate back, and repeat for each original disk. This proves perfectness.
+\end{proof}
+
+\subsection{Rhombi and a group of bond operations}
+In a perfect packing, call a directed contact between radii two and three a bond. Write $a(e)$ for its starting center and $x(e)$ for its displacement, and identify planar vectors with complex numbers. Every bond has length five.
+\begin{lemma}[Unique left turn]\label{lem:turn}
+For a bond $e$ starting at $a$ with displacement $x$, exactly one of
+\begin{equation}\label{eq:turn}
+ y_\pm=\frac{\pm7+24\mathrm i}{25}x
+\end{equation}
+is the displacement of a bond starting at $a$. If this vector is $y$, the four points $a,a+x,a+x+y,a+y$ form a rhombus of side five with alternating radii two and three, and diagonals of lengths six and eight. If the endpoints of its shorter diagonal have radius two, the midpoint is a unit center.
+\end{lemma}
+\begin{proof}
+Extend $e$ to a good corner on the left. If the third radius is one, the angles at that unit center in all good corners containing it are right. Extending the contacts with the unit center on their other sides therefore supplies the reflections of the original endpoints through the unit center. This forms a rhombus of the stated kind, with shorter diagonal joining the medium centers. If the third radius is three, the good corner is of type $233$; completing the contact of the two large disks on its other side gives another triangle of that type. Their union is the rhombus whose shorter diagonal joins the large centers. The other outgoing side $y$ satisfies $\|y\|=5$, $x\cdot y=\pm7$, and $[x,y]=24$, where $[x,y]$ is the oriented determinant. These relations give \eqref{eq:turn}. The two candidate tips have separation $14/5<4$, so they cannot both be centers of disks of radius at least two. This proves uniqueness.
+\end{proof}
+
+Let $R$ take a bond to its unique left turn and $J$ reverse it; products act from right to left. Set $u=(7+24\mathrm i)/25$, $v=(-7+24\mathrm i)/25$. These multipliers have unit modulus and $uv=-1$.
+\begin{lemma}\label{lem:relations}
+The bond operations satisfy $R^4=J^2=(RJ)^4=1$.
+\end{lemma}
+\begin{proof}
+Reversal is an involution. After $j$ turns at a fixed center, of which $k$ use $u$, the squared distance between the original and final tips equals $50(1-\Rea(u^kv^{j-k}))$. It cannot lie strictly between zero and sixteen. At $j=4$, the counts $k=1,3$ give $196/25$, whereas $k=2$ gives zero. Four consecutive $v$ turns are impossible already at the third, when the distance squared would be $7744/625$. Four consecutive $u$ turns are also impossible: their next turn, of either sign, gives squared distance $224676/390625$ or $7744/625$ from the initial tip. Thus precisely two turns of each kind occur in every four turns, proving $R^4=1$; in particular $R$ is invertible. For the second relation, write the vertices of the rhombus of Lemma~\ref{lem:turn} as $A=a$, $B=a+x$, $C=a+y$, $E=a+x+y$. The successive applications of $JR$ to $A\to B$ produce $C\to A$, $E\to C$, $B\to E$, $A\to B$. Each uses an existing turn of determinant 24, and so is the unique one. Therefore $(JR)^4=1$, and conjugation gives $(RJ)^4=1$.
+\end{proof}
+
+\subsection{A straight direction from commuting moves}
+Define $H=R^2J$ and $T=RJR$, and write $y(e)=x(Re)$. The group relations imply
+\[
+ HT=TH,\qquad RT=HR.
+\]
+For instance $HT=R(RJ)^2R=RJR^{-1}J=TH$ since $(RJ)^2=(RJ)^{-2}$. Also
+\begin{equation}\label{eq:moves}
+ \begin{aligned}
+ a(He)&=a(e)+x(e), & a(Te)&=a(e)+y(e),\\
+ x(Te)&=x(e), & y(He)&=y(e).
+ \end{aligned}
+\end{equation}
+The first two identities follow from reversal and turning. For the third, after reversing the turned bond we are at $a+y$ with displacement $-y$; the rhombus gives the left turn of displacement $x$, by uniqueness and $[-y,x]=24$. The fourth follows by comparing starting centers under the two commuting compositions.
+
+Choose a bond $e$ starting at a large disk. For all $m,n\in\Z$ let $U_m=x(H^me)$, $V_n=y(T^ne)$. Equation \eqref{eq:moves} shows that $H^mT^ne$ and its turn have displacements $U_m,V_n$. In particular
+\begin{equation}\label{eq:det}
+ [U_m,V_n]=24,\qquad\|U_m\|=\|V_n\|=5.
+\end{equation}
+If two $U_m$ are distinct, they cannot be negatives, by the nonzero determinant with $V_0$. Since they have the same length they are linearly independent. Their two determinant equations in \eqref{eq:det} then determine every $V_n$ uniquely, so all $V_n$ are equal. In that case replace $e$ by $Re$: the relation $RT=HR$ makes its first family the old second family, still starting at a large disk. Consequently one can always choose a bond with $U_m$ constant. This is the mechanism forcing a straight row direction. It avoids an a priori classification of global rhombus tilings.
+
+Translate and rotate so that $a(e)=0$ and $x(e)=(5,0)$ for such a bond. The centers $p_{m,n}=a(H^mT^ne)$ satisfy, by \eqref{eq:turn} and \eqref{eq:moves},
+\[
+ p_{m+1,n}-p_{m,n}=(5,0),\qquad p_{m,n+1}-p_{m,n}=(7\sigma_n/5,24/5)
+\]
+for signs $\sigma_n$. Each step swaps the two larger radii, so $p_{m,n}$ has radius three exactly when $m+n$ is even. The diagonal sequence $p_{n,n}$ has scaled coordinates $(o_n,24n)$, since moving once in each direction changes the scaled horizontal coordinate by $25+7\sigma_n$. Thus the larger centers of \eqref{eq:rows} are already present.
+
+For a large center $p$ on row $n$, use its rhombus with horizontal displacement $x=(5,0)$ and upward displacement $y=(7\sigma_n/5,24/5)$ when $\sigma_n=1$, or the rhombus based at $p-x$ when $\sigma_n=-1$. The shorter diagonal connects the two medium centers at $p+\sigma_n x$ and $p+y$; Lemma~\ref{lem:turn} puts a unit center at its midpoint. Its scaled offset from $p$ is $(16\sigma_n,12)$, supplying exactly the remaining line of \eqref{eq:rows}. The entire row packing is therefore a subset of the perfect packing. By Proposition~\ref{prop:row} it is saturated, so the two packings coincide.
+
+\begin{proof}[Proof of Theorem~\ref{thm:periodic}]
+Lemma~\ref{lem:perfect} gives perfectness and the preceding argument gives a row packing. Proposition~\ref{prop:row} gives precisely the periodicity criterion and period areas. Conversely every periodic sign sequence gives a doubly periodic packing attaining $D$. If contacts are forbidden there is no doubly periodic maximizer, even though the bounded displacement in Section~\ref{sec:global} yields a nonperiodic packing with the same density limit.
+\end{proof}
+
+\section{Certificate design and reproducibility}\label{sec:certificate}
+This section specifies the computational part of the proof, describes an independent implementation, and records its executed results. The two integer arrays are the original witness of \cite{source,diskrepo}, not new outputs of an optimization. The checker is written independently from the mathematical specification in Sections~\ref{sec:geom}--\ref{sec:compat}; it neither calls the original checker nor requires Lean, a linear-programming solver, or external numerical libraries. Its role is to verify the finite arithmetic and the two universally quantified inequalities needed by the analytic argument. We give the details of coverage and rounding so that the distinction between a numerical search and a proof is explicit.
+
+\subsection{Discovery versus verification}
+The unknowns in the original search consist of the corner shares, antisymmetric transfers, and the values of the gap profiles at their knots. For a fixed triangle, \eqref{eq:profile} is linear in the profile values. For a fixed marked fan and gap, the reference balance is linear in the shares and transfers, and $\min(1,g_{v,e}/|d_v|)$ in \eqref{eq:charge} is fixed. The charge is therefore a nonnegative multiple of a positive part of a linear function. Introducing auxiliary nonnegative variables gives linear constraints for a finite set of combined demand inequalities. The original search successively added violated triangle and fan constraints, preserving the exact $\chi$ cancellations. It then rounded the coefficients and refined the active constraints. This search process has no logical role in the independent verification; the fixed rational witness is sufficient.
+
+\subsection{Exact input specification and provenance}\label{sec:arrays}
+The files \texttt{geometry.txt} and \texttt{fees.txt} are publicly available in the directory \path{Pseudo-Proofs/certificate/data} of \cite{diskrepo}. To avoid any dependency on a mutable repository branch or a network connection, \texttt{Disk123\_verify.cpp} includes their contents verbatim as two raw string constants. The independently recovered files were checked byte-for-byte by their published SHA-256 values, and the embedded contents have the following digests:
+\begin{center}\small
+\begin{tabular}{l}\toprule
+\texttt{geometry.txt}\\
+\texttt{74677b3652226509d77ac3d44f64d0c5991e18be316c0136ea515479f6b35924}\\[2pt]
+\texttt{fees.txt}\\
+\texttt{d45a22b2ba3555279d1e7982201e4b6b521b67c006c24f098a094d7b40c956a6}\\\bottomrule
+\end{tabular}
+\end{center}
+The first file has 41 rows, each indexed by $100h=5m$ for $m=0,\ldots,40$. Each row contains 24 profile numerators: $10^5f_{ij;k}(m/20)$ in pair order $11,12,13,22,23,33$ with $k=1,2,3$ varying fastest, followed by $10^5\eta_{ij}(m/20)$ in pair order. The second file starts with the 18 numerators of $V_i^*$ in Section~\ref{sec:balance}, followed by all $3^8=6561$ integers $10^5W(i,j,k,l,a,b,c,d)$ in lexicographic order, the last index varying fastest. The checker reads exactly these entries, rejects surplus input, checks all required nonnegativities and zeros of the profiles, checks the corner numerators against the printed table, and tests both transfer symmetries for each of the 6561 tuples. All radii are encoded internally by the digits $0,1,2$, with physical radius one larger than its digit. Thus the data ordering and interpretation are explicit.
+
+\subsection{Rigorous arithmetic and finite elementary comparisons}
+Write $s=2^{36}$. An interval is a pair of signed integers $(a,b)$ representing $[a/s,b/s]$. Rational constants are enclosed by integer floor and ceiling. Addition and negation use exact endpoints; multiplication takes the extremes of the four endpoint products and divides by $s$ with outward rounding. Division uses the appropriate sign cases and is permitted only for a strictly positive denominator interval. An interval square uses zero as the lower bound when its interval contains zero. Square roots are obtained from integers: for an endpoint $n/s\ge0$, find $q$ such that $q^2\le ns<(q+1)^2$. The lower endpoint is $q/s$, and the upper endpoint is $q/s$ or $(q+1)/s$ as appropriate. A floating-point square root is used solely as an initial integer guess; the exact inequalities are enforced by correction and checked, so no decision depends on a floating-point rounding assumption.
+
+The arctangent is enclosed using its alternating power series. For $0\le t\le1/2$, the first 24 terms give a lower bound and adding $t^{49}/49$ gives an upper bound. Machin's identity
+\[
+ \pi=16\arctan(1/5)-4\arctan(1/239)
+\]
+gives an interval for $\pi$. The checker tabulates $\arctan(j/1024)$ for $0\le j\le1024$, using $\arctan t=\pi/4-\arctan((1-t)/(1+t))$ for $1/2<t\le1$. For an argument $x\in[0,1]$, take $t=\lfloor1024x\rfloor/1024$ and $z=(x-t)/(1+xt)$. The exact addition formula gives
+\[
+ \arctan x=\arctan t+\arctan z,
+ \qquad z-z^3/3\le\arctan z\le z-z^3/3+z^5/5.
+\]
+Both the series and its remainder are evaluated by outward-rounded interval operations. Reflections and complementary angles cover all quadrants. For $p+qi$ with $q>0$, its argument is decreasing in $p$ and monotone in $q$ according to the sign of $p$. This gives an enclosure from corners of an interval rectangle. The angle opposite side $x$ is the argument of $y^2+z^2-x^2+4A\mathrm i$. To evaluate $\arccos c$, intersect the cosine interval with $[-1,1]$, use the argument of $c+\sqrt{1-c^2}\mathrm i$, and use the exact endpoint angles at $\pm1$. Monotonicity bounds the angle over the whole interval.
+
+For Lemma~\ref{lem:small}, the checker verifies the mixed-derivative endpoint signs, the degree-four axis-polynomial coefficient conditions (after multiplying by 10), and the 216 positive-knot axis inequalities. For Lemma~\ref{lem:angles}, it verifies the degree-ten lower cosine bounds, all endpoint tests, and all $27\cdot27=729$ tensor-product Bernstein coefficients. The 18 tight-angle brackets in Section~\ref{sec:finitefans} are then checked by inverse trigonometric enclosure. At the two nonexceptional triangle types the exact symbolic cancellations in \eqref{eq:chi} are used; the remaining eight corner comparisons are enclosed and checked after deducting $\eps$. The finite near-contact angle enclosures and incidence-count tests of Lemma~\ref{lem:incidence}, the last coefficient comparison in Lemma~\ref{lem:converse}, and the integer distance identities in Lemma~\ref{lem:relations} are checked as well. The program uses integer min-plus calculations for all rational fan costs and treats the coefficient of $\chi$ separately.
+
+Arithmetic range assumptions are explicit. The interval endpoints are restricted to absolute value at most $2^{62}$ and products use signed 128-bit intermediates. Computed endpoints outside the allowed range, invalid divisions, inconsistent intervals, or failed comparisons abort verification. Polynomial coefficient arithmetic is range-checked. Input numerators are bounded in absolute value by $10^6$; a min-plus path with at most 25 entries, each a sum of two input numerators, has absolute integer cost at most $5\cdot10^7$, well below the sentinel $10^9$ used for impossible paths. Infinite entries are never added as if they were finite. In the few printed diagnostic decimals, floating point has no influence on acceptance; the strict minimum capacity margin is reported as an integer fraction.
+
+\subsection{Complete continuous geometric verification}
+For larger gaps in Proposition~\ref{prop:profile}, set $g=i+j+2$ and use the auxiliary quantities
+\[
+ T^*=x\left(Y+Z-X+a+b-2c-\frac{(i-j)g(Z-Y)}{X}\right),
+ \qquad U=\frac{(g^2-X)(X-(i-j)^2)}{4X}.
+\]
+Eliminating the equal-power coordinate in \eqref{eq:heightformula}--\eqref{eq:support} gives $8AH_{ij}=T^*$ and $H_{ij}^2\le U$. In particular $(T^*)^2\le64A^2U$. This is a necessary condition that can exclude a box even when its area enclosure contains zero.
+
+For each of the ten unordered radius types start with the closed cube $[0,2]^3$ in the three side gaps. When radii agree, order the corresponding opposite gaps, which loses no case by the symmetry of the profiles. The routine \texttt{Geo::test} accepts or excludes a box only under one of the following conditions.
+\begin{enumerate}
+ \item The box violates the chosen ordering or a necessary support inequality strictly, as established by interval bounds. In particular a negative upper bound for $U$, or a lower bound for $(T^*)^2$ above the upper bound for $64A^2U$, excludes it.
+ \item All its gaps lie in $[0,3/5]$. Lemma~\ref{lem:small} and the checked knot inequalities settle this entire box analytically.
+ \item Enclose $A^2$ by the product of the nonnegative parts of Heron's four factors divided by 16. Enclose $H_{ij}$ by $[-\sqrt{\sup U},\sqrt{\sup U}]$ and, if the area has a positive lower bound, intersect with $T^*/(8A)$. An empty intersection excludes the box. If the area has a positive lower bound, enclose each profile by the hull of its values at the gap-interval endpoints and intervening knots. Compute $\Phi=\sum_{ij}(f_{ij;k}+\eta_{ij}H_{ij})$ with both signs of the heights allowed. For the excess, subtract the least squared radius from the three angle coefficients and add that radius squared times $\pi$ separately, using the exact angle sum. The box is certified only if a lower bound for $E-E_0-\Phi$ is nonnegative throughout it.
+\end{enumerate}
+All other boxes are undecided and must be split. The routine \texttt{Geo::walk} bisects a longest dyadic gap interval, with a fixed tie-breaking rule, and visits both closed children. Reaching depth 75 or an unsplittable undecided box is a failure, not acceptance. Every leaf is thus either rigorously excluded, covered by the small-gap proof, or certified on its full box. Induction on the finite tree proves coverage of every supported triangle with gaps in $[0,2)^3$, including subdivision boundaries.
+
+The independently executed checker obtained the following node counts and maximum depths. They need not coincide with the original implementation's counts, since its interval expressions and traversal differ.
+\begin{center}
+\begin{tabular}{crr|crr}\toprule
+Type&Nodes&Depth&Type&Nodes&Depth\\\midrule
+111&18453&39&133&762255&46\\
+112&224355&42&222&4673&25\\
+113&554017&43&223&17737&26\\
+122&435389&43&233&18665&26\\
+123&4647927&45&333&3415&25\\\bottomrule
+\end{tabular}
+\end{center}
+All $6{,}686{,}886$ nodes were resolved by these rules or by subdivision into resolved descendants. This establishes Proposition~\ref{prop:profile}; it is not an estimate obtained from a finite sample of triangles.
+
+\subsection{Complete compatible-fan verification}
+The checker first verifies the near-zero count restrictions and the exact replacement-share identities in Section~\ref{sec:finitefans}. It constructs the five closed-walk graphs and checks a potential difference on every arc after relaxation. The zero-defect graphs use exact integers in units of $10^{-5}$; the large-negative-defect graphs use certified lower arc weights on the dyadic grid. This gives the assertions for the two exceptional regimes, including \eqref{eq:large}.
+
+For the remaining regime, \texttt{FanScan} generates all admissible inner words up to cyclic rotation, in both orientations, using the safe prefix tests and the degree bound 25. A prefix is pruned only if even the certified lower bound for its angle sum exceeds the allowed upper bound. If the defect interval contains zero, either the lower balance is nonnegative or the whole defect interval is covered by the near-zero graph; otherwise the computation fails. For all words not thus settled, each relevant mark is processed. The exact integer matrices in \eqref{eq:minplus}--\eqref{eq:marked} give the minimum rational balance over all completions of the outer word, with the coefficient of $\chi$ combined symbolically. The checker stores the upward-rounded pair \eqref{eq:pairs} for each prescribed radius list, shared-label pair and relevant sign. It keeps only coordinatewise maximal pairs; deleting a dominated pair cannot reduce the upper envelope of the charge bounds. The word counts in Section~\ref{sec:finitefans} were reproduced exactly. This exhausts the relevant discrete possibilities without enumerating all outer words individually.
+
+For each of the $3^4$ central quadruples $(i,j,k,l)$ and each of the 40 knot segments, the routine \texttt{EdgeScan::test} computes bounds for the normalized one-gap responses. For a closed subinterval $[a,b]$ the response functions are nondecreasing; when $a>0$, the ratio is bounded by the upper value at $b$ divided by the lower value at $a$. If a positive lower area bound permits derivative estimation, the positive part of the appropriate uncapped derivative bounds the slope of the capped response. A bound on the ratio then follows by maximizing $[v(a)+(h-a)\kappa]/h$ over the endpoints (or using $\kappa$ at zero). The smaller of the available rigorous bounds is used. Truncations can only reduce this upper slope, and at $h=0$ the response is exactly zero. The capacity ratio $F_e(h)/h$ is bounded below by its endpoint ratios, and on the first segment it is constant. Subinterval endpoints are represented by exact rational subdivisions of the knot segment before conversion to interval arithmetic.
+
+For all $3^4$ outer radius lists $(a,b,c,d)$ in each central quadruple, compute the 81 possible label-pair bounds for each fan. Compare the sum of the separate maxima to the lower capacity bound. If this is insufficient, maximize with shared labels exactly as in \eqref{eq:eliminate}. This calculation is integer maximization, after upward rounding of the individual bounds. A list is accepted on its whole interval only when the certified difference is at least $\eps$. Any remaining lists are passed to both rationally bisected children; an unresolved list at depth 18 is a failure. At $h=0$ all profiles and charges vanish, so the normalized test on $h>0$ completes Proposition~\ref{prop:capacity} on its stated domain.
+
+\subsection{Independent execution and scope}
+The following is the actual result of the independent run on the original arrays, not a transcript imported from the source's implementation:
+\begin{center}\small
+\begin{tabular}{lr}\toprule
+Verified item&Count or result\\\midrule
+Profile values / transfer values&984 / 6561\\
+Exceptional corner inequalities / symbolic equalities&8 / 2\\
+Small-gap knot inequalities&216\\
+Angle Bernstein coefficients&729\\
+Near-zero / large-negative graph arcs&414 / 4374\\
+Geometric interval nodes&6,686,886\\
+Closed inner words&501,684\\
+Gap-interval visits&5,228\\
+Shared-edge comparisons&264,848\\
+Comparisons invoking joint labels&15,870\\
+Maximum shared-edge subdivision depth&5\\
+Unresolved comparisons&0\\\bottomrule
+\end{tabular}
+\end{center}
+After reserving $\eps$, the least lower margin in the eight exceptional corner comparisons was $1694016/2^{36}$; the least lower margin for the 216 positive-knot axis comparisons was $7059879/2^{36}$. The smallest certified lower difference between capacity and demand per unit gap, before reserving $\eps$, was
+\[
+ \frac{6979281}{68719476736}>\frac{1}{10000}.
+\]
+The latter inequality is an exact integer comparison and is sufficient for the positive gap term in \eqref{eq:deficit}. The program also verifies the incidence rigidity comparisons and the illustrative incompatible-fan example. The full execution terminated with exit status zero and the message \texttt{PASS ALL FINITE AND CONTINUOUS CERTIFICATE CHECKS}.
+
+To reproduce the result, a C++20 compiler supporting 128-bit integer arithmetic (for example GCC or Clang on a 64-bit Linux system) is sufficient. With the accompanying source file in the current directory, run
+\begin{verbatim}
+g++ -std=c++20 -O3 Disk123_verify.cpp -o disk123_verify
+./disk123_verify
+\end{verbatim}
+No package installation or network access is needed. Alternatively, supply the two published files to check their byte equality to the embedded originals before running the same verification:
+\begin{verbatim}
+./disk123_verify geometry.txt fees.txt
+\end{verbatim}
+For an external integrity check, the embedded arrays can be extracted exactly with
+\begin{verbatim}
+./disk123_verify --extract-data
+sha256sum geometry.txt fees.txt
+\end{verbatim}
+A reader may also compile the same program with undefined-behavior sanitization, for example by adding \texttt{-fsanitize=undefined} and \texttt{-fno-sanitize-recover=all} to the compiler command. No compiler option which disables checks is required. All numerical obligations are checked by this independent program; the proof of the main theorem from these obligations remains the analytic reasoning in the preceding sections. The original manuscript additionally reports a Lean formalization with standard logical axioms only. We do not rely on that formalization or claim to have replayed it. The two original arrays, this manuscript, and the independent checker constitute the computational evidence used here.
+
+\section{Discussion}
+The main conceptual advance is a refinement of local-potential methods in which the continuous variables are not required to encode the full discrete neighborhood. The contact-reference decomposition makes it possible to fit one-variable supply profiles, while the angular defects measure exactly the necessity for opening some contacts. An edge is the correct unit of resource allocation: its signed terms cancel or have nonnegative total, and it influences precisely four fans. Crucially, those fans overlap. Encoding their common radius labels yields a stronger estimate than adding four independently maximized demands. The proof thus uses a relaxation of the full packing space that is sufficiently broad for finite verification, yet retains enough compatibility to be sharp. The strict margin simultaneously gives the density and the two distinct types of rigidity. These features suggest a possible way to attack other ternary cases from \cite{fp2}; no such extension is asserted here, since the supply and demand certificates depend on the radii and on the target equality pattern.
+
+\begin{thebibliography}{99}
+\bibitem{aurenhammer} F. Aurenhammer, Power diagrams: properties, algorithms and applications, \emph{SIAM J. Comput.} \textbf{16} (1987), 78--96. \href{https://doi.org/10.1137/0216006}{doi:10.1137/0216006}.
+\bibitem{bf} N. B\'edaride and T. Fernique, Density of binary disc packings: the nine compact packings, \emph{Discrete Comput. Geom.} \textbf{67} (2022), 787--810. \href{https://doi.org/10.1007/s00454-021-00348-7}{doi:10.1007/s00454-021-00348-7}.
+\bibitem{connelly} R. Connelly, S. J. Gortler, E. Solomonides and M. Yampolskaya, The isostatic conjecture, \emph{Discrete Comput. Geom.} \textbf{64} (2020), 734--758. \href{https://doi.org/10.1007/s00454-018-00051-0}{doi:10.1007/s00454-018-00051-0}.
+\bibitem{fejes} L. Fejes, \"Uber die dichteste Kugellagerung, \emph{Math. Z.} \textbf{48} (1942), 676--684.
+\bibitem{stoich} T. Fernique, Density of binary disc packings: playing with stoichiometry, \emph{J. Combin. Theory Ser. A} \textbf{194} (2023), 105690. \href{https://doi.org/10.1016/j.jcta.2022.105690}{doi:10.1016/j.jcta.2022.105690}.
+\bibitem{binary} T. Fernique, Density of binary disc packings: lower and upper bounds, \emph{Exp. Math.} \textbf{33} (2024), 235--246. \href{https://doi.org/10.1080/10586458.2022.2061651}{doi:10.1080/10586458.2022.2061651}.
+\bibitem{survey} T. Fernique, Packing unequal disks in the Euclidean plane, \emph{Comput. Geom.} \textbf{124--125} (2025), 102134. \href{https://doi.org/10.1016/j.comgeo.2024.102134}{doi:10.1016/j.comgeo.2024.102134}.
+\bibitem{fp} T. Fernique and D. Pchelina, Density of triangulated ternary disc packings, \emph{Comput. Geom.} \textbf{115} (2023), 102032. \href{https://doi.org/10.1016/j.comgeo.2023.102032}{doi:10.1016/j.comgeo.2023.102032}.
+\bibitem{fp2} T. Fernique and D. Pchelina, When ternary triangulated disc packings are densest: examples, counter-examples and techniques, in \emph{39th International Symposium on Computational Geometry (SoCG 2023)}, LIPIcs \textbf{258}, 32:1--32:17. \href{https://doi.org/10.4230/LIPIcs.SoCG.2023.32}{doi:10.4230/LIPIcs.SoCG.2023.32}.
+\bibitem{fhs} T. Fernique, A. Hashemi and O. Sizova, Compact packings of the plane with three sizes of discs, \emph{Discrete Comput. Geom.} \textbf{66} (2021), 613--635. \href{https://doi.org/10.1007/s00454-019-00166-1}{doi:10.1007/s00454-019-00166-1}. See also Appendix A of \href{https://arxiv.org/abs/1810.02231}{arXiv:1810.02231}.
+\bibitem{kennedy} T. Kennedy, Compact packings of the plane with two sizes of discs, \emph{Discrete Comput. Geom.} \textbf{35} (2006), 255--267.
+\bibitem{diskrepo} Xuda Ye, \emph{Disk123: numerical certificate and verification materials}, public research repository, December 2026. \url{https://github.com/xuda-ye-math/Disk123}. The two input files used here are identified by the SHA-256 digests in Section~\ref{sec:arrays}.
+\bibitem{source} \emph{The maximum density of disk packings with radii 1, 2 and 3}, unpublished AI-assisted proof manuscript supplied by Xuda Ye, December 2026, 31 pp. (Original authorship and supplement details to be confirmed.)
+\end{thebibliography}
+\end{document}
